@@ -42,7 +42,7 @@ Reboot to complete the switch. All published images are signed with [cosign](htt
 ## How the Build Works
 
 - [`Containerfile`](Containerfile) declares `ARG BASE_IMAGE=ghcr.io/ublue-os/aurora-dx:stable@sha256:…` before the first `FROM`, then does `FROM ${BASE_IMAGE}`. CI and `just build` use this pinned default unless a base image is passed explicitly.
-- [`.github/workflows/build.yml`](.github/workflows/build.yml) resolves `STREAM_TAG` from the branch name (`resolve-stream` step) and passes it into `just build`, so the same workflow file drives every stream.
+- [`.github/workflows/build.yml`](.github/workflows/build.yml) resolves `STREAM_TAG` from the branch name (`resolve-stream` step), passes it into `just build`, and rechunks the image into deterministic OCI layers with [Chunkah](https://github.com/coreos/chunkah) (`just rechunk`) for smaller delta updates (see [`docs/rechunking.md`](docs/rechunking.md)).
 - [`.github/renovate.json5`](.github/renovate.json5) tracks `main` and auto-merges `aurora-dx` digest bumps to the Containerfile every 6 hours; each merge triggers a new build.
 - Publishing (push/tag/sign) only happens on `push` events (not on pull requests), so PRs build and validate but never publish.
 - **Boot smoke test** ([`smoke-test.yml`](.github/workflows/smoke-test.yml), [`tests/smoke/`](tests/smoke)): for `latest` (and manual runs), CI first pushes only the SHA tags. It then installs the new image to a qcow2, boots it headless in QEMU/KVM and checks that the boot finished without unexpected failed units, Himmelblau and GDM (with its greeter) are running, the corporate fonts are installed and every signature key in DINO's `policy.json` entry exists. Only if that passes are the floating tags (`latest`, `latest-YYYYMMDD`) moved to the new digest, and a signed attestation records the passed test. A failing image is never served to machines tracking the stream. `feat-*`/`fix-*` pushes skip the test. Run it locally with `just smoke-test` (needs sudo and KVM).
@@ -93,6 +93,7 @@ just build dino latest ghcr.io/ublue-os/aurora-dx:latest
 Other useful commands:
 
 ```bash
+just rechunk          # Rechunk a built image into component layers with Chunkah
 just build-qcow2      # Build a bootable QCOW2 VM image
 just build-iso        # Build a bootable ISO
 just smoke-test       # Boot the image headless and run the CI smoke checks
@@ -124,6 +125,8 @@ See [Building and testing an installer ISO locally](docs/local-installer-testing
 | [`.github/workflows/cleanup.yml`](.github/workflows/cleanup.yml) | Prunes old GHCR versions per stream retention policy |
 | [`.github/renovate.json5`](.github/renovate.json5) | Automerges base-image digest bumps across streams |
 | [`cosign.pub`](cosign.pub) | Public key to verify image signatures |
+| [`docs/rechunking.md`](docs/rechunking.md) | How OCI layer rechunking with Chunkah works and how DINO prepares layers during build |
+| [`docs/local-installer-testing.md`](docs/local-installer-testing.md) | How to build and test an installer ISO locally in QEMU/KVM with TPM 2.0 |
 | [`docs/image-signing.md`](docs/image-signing.md) | How bootc/rpm-ostree signature verification works, DINO's setup, and key-compromise incident response |
 
 ## Community / Upstream
