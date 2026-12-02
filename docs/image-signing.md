@@ -20,8 +20,9 @@ Neither tool has its own signature-verification logic. Both defer to the
 standard `containers/image` library (the same library `podman` and `skopeo`
 use), which reads:
 
-- `/etc/containers/policy.json` — defines, per registry/repository scope,
-  what (if anything) is required to trust an image.
+- `/etc/containers/policy.json` (or, if absent, `/usr/share/containers/policy.json`,
+  where containers-common >= 0.70 ships it) — defines, per registry/repository
+  scope, what (if anything) is required to trust an image.
 - `/etc/containers/registries.d/*.yaml` — tells the library *where* to look
   up a signature for a given registry (e.g. as a sigstore/OCI attachment vs.
   a "simple signing" lookaside URL).
@@ -126,8 +127,9 @@ subsequent update is checked automatically:
 
 - [`build_files/tasks/00-configure-image-signing.sh`](../build_files/tasks/00-configure-image-signing.sh)
   runs at build time and merges a `sigstoreSigned` scope for
-  `ghcr.io/boehringer-ingelheim/dino` into `/etc/containers/policy.json`,
-  using `jq`. It merges rather than overwrites the file, because the aurora-dx
+  `ghcr.io/boehringer-ingelheim/dino` into the base image's effective
+  `policy.json` (`/etc/containers/policy.json` if present, otherwise
+  `/usr/share/containers/policy.json`), using `jq`. It merges rather than overwrites the file, because the aurora-dx
   base image already ships its own `policy.json` (with `ghcr.io/ublue-os`,
   Red Hat, and toolbx-images scopes) — a static file drop would silently
   clobber that and go stale on every upstream update.

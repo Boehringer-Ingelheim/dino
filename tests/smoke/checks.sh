@@ -96,7 +96,9 @@ for family in "Boehringer Forward Head" "Boehringer Forward Text"; do
 done
 
 # 5. Image signature policy: an entry for our image, and its key files exist.
-policy=/etc/containers/policy.json
+# /etc overrides /usr/share (containers-common >= 0.70 ships it in /usr/share).
+policy=/usr/share/containers/policy.json
+[[ -f /etc/containers/policy.json ]] && policy=/etc/containers/policy.json
 if [[ -n "${POLICY_REF}" ]] &&
   jq -e --arg ref "${POLICY_REF}" \
     '.transports.docker[$ref] | any(.[]; .type == "sigstoreSigned")' \
