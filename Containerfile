@@ -1,7 +1,7 @@
 # Base image tag/digest is injected by CI based on the branch (main/latest/stable/feat/*).
 # The default below is used for local builds when BASE_IMAGE is not overridden.
 # This ARG must be declared before the first FROM to be usable in the FROM below.
-ARG BASE_IMAGE=ghcr.io/ublue-os/aurora-dx:stable@sha256:8591f68eed99333993234f2c87aad1686c7a5cb6d9cff63dd40e1d47327085fa
+ARG BASE_IMAGE=ghcr.io/ublue-os/aurora-dx:stable@sha256:e235f8dda3c35d2a5b534387722fee914124c2be8a03a3fcc613741392722dbc
 
 # Allow build scripts to be referenced without being copied into the final image
 FROM scratch AS ctx
