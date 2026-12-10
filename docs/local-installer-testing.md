@@ -97,6 +97,22 @@ same flags to the bootc-image-builder call, e.g. for Fedora 45 on x86_64:
 Once the upstream issue is fixed, remove the `bib_args` block from
 `build-disk.yml` and this section.
 
+### Fedora-based bootc-image-builder
+
+Because the image's distribution is not recognised, bootc-image-builder
+installs the installer packages with its own `rpm`. The CentOS Stream 10
+build (`quay.io/centos-bootc/bootc-image-builder`, rpm 4.19) cannot read
+Fedora 45 packages and fails in the `org.osbuild.rpm` stage with:
+
+```text
+error: error reading from file sha256:...
+```
+
+`BIB_IMAGE` in `image-template.env` therefore points at the Fedora-based
+build, `ghcr.io/osbuild/bootc-image-builder` (same upstream project and
+CLI, newer `rpm`). It is used by `build-disk.yml`, `just build-qcow2`/
+`build-iso` and the smoke test.
+
 ## Download the ISO
 
 Each matrix job uploads its own artifact, named
