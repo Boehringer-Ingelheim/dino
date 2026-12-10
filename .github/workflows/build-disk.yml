@@ -124,6 +124,7 @@ jobs:
             # only, which fails for ID=aurora ("requested repository not
             # found"), so point it at Fedora's repos for the image's release.
             # https://github.com/osbuild/image-builder/issues/2866
+            # See docs/local-installer-testing.md for details.
             version_id=$(sudo podman run --rm --entrypoint /bin/sh "${IMAGE}:${IMAGE_TAG}" \
               -c '. /usr/lib/os-release && echo "${VERSION_ID}"')
             fedora_mirror="https://dl.fedoraproject.org/pub/fedora/linux"

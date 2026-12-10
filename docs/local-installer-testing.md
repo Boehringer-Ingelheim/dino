@@ -62,6 +62,41 @@ gh run watch "$RUN_ID" \
   --interval 30
 ```
 
+### Installer package repositories (workaround)
+
+bootc-image-builder builds the Anaconda installer environment from RPMs,
+so it needs package repositories for the image's distribution. It looks
+them up by the image's os-release `ID-VERSION_ID` (`aurora-45`) and ignores
+`ID_LIKE=fedora`, which fails with:
+
+```text
+error: cannot build manifest: requested repository not found: for distribution "aurora-45"
+```
+
+Older bootc-image-builder builds took the repositories from the image
+instead, but Aurora ships them disabled, so depsolving fails with
+`missing packages: selinux-policy-targeted, coreutils, ...`. Pinning an
+older `BIB_IMAGE` therefore does not help.
+
+Until upstream is fixed ([osbuild/image-builder#2866](https://github.com/osbuild/image-builder/issues/2866)),
+`build-disk.yml` reads `VERSION_ID` from the image and passes Fedora's
+`releases` and `updates` repositories via `--force-repo` for the
+`anaconda-iso` build only. These repositories are only used for the
+installer environment; the installed system is still the DINO image.
+`--force-repo` disables GPG checks for them (they are fetched over HTTPS
+from `dl.fedoraproject.org`).
+
+`just build-iso` does not apply this workaround. To build locally, add the
+same flags to the bootc-image-builder call, e.g. for Fedora 45 on x86_64:
+
+```bash
+--force-repo https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/os/ \
+--force-repo https://dl.fedoraproject.org/pub/fedora/linux/updates/45/Everything/x86_64/
+```
+
+Once the upstream issue is fixed, remove the `bib_args` block from
+`build-disk.yml` and this section.
+
 ## Download the ISO
 
 Each matrix job uploads its own artifact, named
