@@ -35,6 +35,7 @@ on:
     paths:
       - "disk_config/disk.toml"
       - "disk_config/iso.toml"
+      - "image-template.env"
       - ".github/workflows/build-disk.yml"
 
 permissions:
