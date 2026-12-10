@@ -1,6 +1,6 @@
 [himmelblau]
-name=Himmelblau (fedora44, stable 4.0.10)
-baseurl=https://packages.himmelblau-idm.org/stable/4.0.10/rpm/fedora44/
+name=Himmelblau (fedora45, stable 4.0.11)
+baseurl=https://packages.himmelblau-idm.org/stable/4.0.11/rpm/fedora45/
 enabled=1
 gpgcheck=1
 repo_gpgcheck=1
