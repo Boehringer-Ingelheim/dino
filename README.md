@@ -42,7 +42,7 @@ Reboot to complete the switch. All published images are signed with [cosign](htt
 ## How the Build Works
 
 - [`Containerfile`](Containerfile) declares `ARG BASE_IMAGE=ghcr.io/ublue-os/aurora-dx:stable@sha256:…` before the first `FROM`, then does `FROM ${BASE_IMAGE}`. CI and `just build` use this pinned default unless a base image is passed explicitly.
-- [`.github/workflows/build.yml`](.github/workflows/build.yml) resolves `STREAM_TAG` from the branch name (`resolve-stream` step) and passes it into `just build`, so the same workflow file drives every stream.
+- [`.github/workflows/build.yml`](.github/workflows/build.yml) resolves `STREAM_TAG` from the branch name (`resolve-stream` step), passes it into `just build`, and rechunks the image into deterministic OCI layers with [Chunkah](https://github.com/coreos/chunkah) (`just rechunk`) for smaller delta updates (see [`docs/rechunking.md`](docs/rechunking.md)).
 - [`.github/renovate.json5`](.github/renovate.json5) tracks `main` and auto-merges `aurora-dx` digest bumps to the Containerfile every 6 hours; each merge triggers a new build.
 - Publishing (push/tag/sign) only happens on `push` events (not on pull requests), so PRs build and validate but never publish.
 - **Boot smoke test** ([`smoke-test.yml`](.github/workflows/smoke-test.yml), [`tests/smoke/`](tests/smoke)): for `latest` (and manual runs), CI first pushes only the SHA tags. It then installs the new image to a qcow2, boots it headless in QEMU/KVM and checks that the boot finished without unexpected failed units, Himmelblau and GDM (with its greeter) are running, the corporate fonts are installed and every signature key in DINO's `policy.json` entry exists. Only if that passes are the floating tags (`latest`, `latest-YYYYMMDD`) moved to the new digest, and a signed attestation records the passed test. A failing image is never served to machines tracking the stream. `feat-*`/`fix-*` pushes skip the test. Run it locally with `just smoke-test` (needs sudo and KVM).
@@ -70,9 +70,11 @@ Run the workflow by hand for:
 | Image build tasks | [`build.sh`](build_files/build.sh), [`tasks/`](build_files/tasks) | Copies [`system_files/`](system_files) into the image, then runs numbered task scripts in order. |
 | Image signature trust | [`00-configure-image-signing.sh`](build_files/tasks/00-configure-image-signing.sh), [`container public keys`](system_files/usr/lib/pki/containers) | Adds DINO's signing keys to the container policy so signed DINO images can be verified. |
 | Browsers and cloud storage | [`01-install-edge-onedrive.sh`](build_files/tasks/01-install-edge-onedrive.sh), [`02-install-paloalto-browser.sh`](build_files/tasks/02-install-paloalto-browser.sh), [`Prisma Browser RPM repo`](system_files/etc/yum.repos.d/prisma-access-browser.repo) | Installs Microsoft Edge as the default browser, Palo Alto Prisma Access Browser as an alternative, and OneDrive. |
+| Developer tools | [`03-install-developer-tools.sh`](build_files/tasks/03-install-developer-tools.sh) | Installs AWS CLI v2, the AWS Session Manager Plugin, and OpenShift's `oc` client; installs `kubectl` if it isn't already available. |
+| Teamspace VPN (`sshuttle`) | [`04-install-sshuttle.sh`](build_files/tasks/04-install-sshuttle.sh) | Installs `sshuttle` and configures least-privilege `/etc/sudoers.d/sshuttle` rules for `ujust teamspace-sshuttle` and split-DNS (`ts-dns0`). |
 | Display manager | [`98-switch-plasmalogin-for-gdm.sh`](build_files/tasks/98-switch-plasmalogin-for-gdm.sh) | Replaces Plasma Login with GDM. |
 | Entra ID sign-in | [`99-install-himmelblau.sh`](build_files/tasks/99-install-himmelblau.sh), [`himmelblau-brew-ownership`](system_files/usr/libexec/himmelblau/logon.d/himmelblau-brew-ownership) | Installs and configures Himmelblau; on first login, assigns `/home/linuxbrew` to the authenticated user's runtime UID/GID. |
-| Extra `just` commands | [`60-custom.just`](system_files/usr/share/ublue-os/just/60-custom.just) | Imports optional recipes for `aws-smp`, `onedrive`, `openshift-client`, and `ssh-key-agent`. |
+| Extra `just` commands | [`60-custom.just`](system_files/usr/share/ublue-os/just/60-custom.just) | Imports optional recipes for `onedrive`, `ssh-key-agent`, and `teamspace` (`teamspace-manage`, `teamspace-connect`, `teamspace-tunnel`, `teamspace-sshuttle`). |
 
 ## Local Development
 
@@ -92,6 +94,7 @@ just build dino latest ghcr.io/ublue-os/aurora-dx:latest
 Other useful commands:
 
 ```bash
+just rechunk          # Rechunk a built image into component layers with Chunkah
 just build-qcow2      # Build a bootable QCOW2 VM image
 just build-iso        # Build a bootable ISO
 just smoke-test       # Boot the image headless and run the CI smoke checks
@@ -123,6 +126,8 @@ See [Building and testing an installer ISO locally](docs/local-installer-testing
 | [`.github/workflows/cleanup.yml`](.github/workflows/cleanup.yml) | Prunes old GHCR versions per stream retention policy |
 | [`.github/renovate.json5`](.github/renovate.json5) | Automerges base-image digest bumps across streams |
 | [`cosign.pub`](cosign.pub) | Public key to verify image signatures |
+| [`docs/rechunking.md`](docs/rechunking.md) | How OCI layer rechunking with Chunkah works and how DINO prepares layers during build |
+| [`docs/local-installer-testing.md`](docs/local-installer-testing.md) | How to build and test an installer ISO locally in QEMU/KVM with TPM 2.0 |
 | [`docs/image-signing.md`](docs/image-signing.md) | How bootc/rpm-ostree signature verification works, DINO's setup, and key-compromise incident response |
 
 ## Community / Upstream
