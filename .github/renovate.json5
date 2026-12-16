@@ -13,6 +13,18 @@
   baseBranchPatterns: [
     'main',
   ],
+  customManagers: [
+    {
+      // Source builds in the Containerfile (Himmelblau tag + commit, cargo-generate-rpm).
+      customType: 'regex',
+      managerFilePatterns: [
+        '/(^|/)Containerfile$/',
+      ],
+      matchStrings: [
+        '# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+ARG \\w+_VERSION=(?<currentValue>\\S+)(\\s+ARG \\w+_COMMIT=(?<currentDigest>[0-9a-f]{40}))?',
+      ],
+    },
+  ],
   packageRules: [
     {
       automerge: true,

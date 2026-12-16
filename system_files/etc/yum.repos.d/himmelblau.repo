@@ -1,7 +1,0 @@
-[himmelblau]
-name=Himmelblau (fedora45, stable 4.0.11)
-baseurl=https://packages.himmelblau-idm.org/stable/4.0.11/rpm/fedora45/
-enabled=1
-gpgcheck=1
-repo_gpgcheck=1
-gpgkey=https://packages.himmelblau-idm.org/himmelblau.asc

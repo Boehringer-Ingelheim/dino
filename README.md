@@ -18,7 +18,7 @@ The image is built from a single Containerfile on the digest-pinned `ghcr.io/ubl
 | `stable` | promoted `latest` image, weekly | 28 days, at least 2 images | Production (recommended) |
 | `feat-{name}`, `fix-{name}` | builds of `feat/*`, `fix/*` branches | Until the branch is deleted | Feature/fix testing |
 
-`main` also rebuilds every Monday at 04:00 UTC, so `latest` gets a new image at least weekly even without commits (this also picks up Edge, Prisma, OneDrive and Himmelblau updates).
+`main` also rebuilds every Monday at 04:00 UTC, so `latest` gets a new image at least weekly even without commits (this also picks up Edge, Prisma and OneDrive updates).
 
 Each build also gets dated/SHA tags (e.g. `stable-20260703-a1b2c3d`) for pinning/rollback. Old versions are pruned nightly by [`.github/workflows/cleanup.yml`](.github/workflows/cleanup.yml) according to the retention column above; the image currently tagged `latest` or `stable` is never pruned, and each pruned image's cosign signature and attestation are removed with it. Untagged manifests and `feat-*`/`fix-*` versions whose branch no longer exists are removed as well.
 
@@ -44,6 +44,7 @@ Reboot to complete the switch. All published images are signed with [cosign](htt
 - [`Containerfile`](Containerfile) declares `ARG BASE_IMAGE=ghcr.io/ublue-os/aurora-dx:stable@sha256:…` before the first `FROM`, then does `FROM ${BASE_IMAGE}`. CI and `just build` use this pinned default unless a base image is passed explicitly.
 - [`.github/workflows/build.yml`](.github/workflows/build.yml) resolves `STREAM_TAG` from the branch name (`resolve-stream` step) and passes it into `just build`, so the same workflow file drives every stream.
 - [`.github/renovate.json5`](.github/renovate.json5) tracks `main` and auto-merges `aurora-dx` digest bumps to the Containerfile every 6 hours; each merge triggers a new build.
+- **Himmelblau is built from source**: upstream plans to stop publishing RPM repositories, so the Containerfile's `himmelblau` stage checks out the pinned release tag (`HIMMELBLAU_VERSION`, verified against `HIMMELBLAU_COMMIT`) and runs [`build-rpms.sh`](build_files/himmelblau/build-rpms.sh) in the base image. It renders upstream's own Fedora packaging recipe (`scripts/gen_dockerfiles.py`) for the base image's Fedora release and runs its build dependencies and build command with the pinned `RUST_VERSION` (upstream uses the latest stable Rust; its declared `rust-version` is too old for its locked dependencies). The resulting RPMs become a local repository that [`99-install-himmelblau.sh`](build_files/tasks/99-install-himmelblau.sh) installs from, just like the former upstream repository. Renovate opens PRs (not auto-merged) for new Himmelblau release tags, Rust releases and `cargo-generate-rpm` versions. If upstream changes its recipe in a way [`upstream-recipe.py`](build_files/himmelblau/upstream-recipe.py) doesn't recognize, the build fails instead of skipping the step. The Rust build adds a significant amount of time to each image build.
 - Publishing (push/tag/sign) only happens on `push` events (not on pull requests), so PRs build and validate but never publish.
 - **Boot smoke test** ([`smoke-test.yml`](.github/workflows/smoke-test.yml), [`tests/smoke/`](tests/smoke)): for `latest` (and manual runs), CI first pushes only the SHA tags. It then installs the new image to a qcow2, boots it headless in QEMU/KVM and checks that the boot finished without unexpected failed units, Himmelblau and GDM (with its greeter) are running, the corporate fonts are installed and every signature key in DINO's `policy.json` entry exists. Only if that passes are the floating tags (`latest`, `latest-YYYYMMDD`) moved to the new digest, and a signed attestation records the passed test. A failing image is never served to machines tracking the stream. `feat-*`/`fix-*` pushes skip the test. Run it locally with `just smoke-test` (needs sudo and KVM).
 
@@ -71,7 +72,7 @@ Run the workflow by hand for:
 | Image signature trust | [`00-configure-image-signing.sh`](build_files/tasks/00-configure-image-signing.sh), [`container public keys`](system_files/usr/lib/pki/containers) | Adds DINO's signing keys to the container policy so signed DINO images can be verified. |
 | Browsers and cloud storage | [`01-install-edge-onedrive.sh`](build_files/tasks/01-install-edge-onedrive.sh), [`02-install-paloalto-browser.sh`](build_files/tasks/02-install-paloalto-browser.sh), [`Prisma Browser RPM repo`](system_files/etc/yum.repos.d/prisma-access-browser.repo) | Installs Microsoft Edge as the default browser, Palo Alto Prisma Access Browser as an alternative, and OneDrive. |
 | Display manager | [`98-switch-plasmalogin-for-gdm.sh`](build_files/tasks/98-switch-plasmalogin-for-gdm.sh) | Replaces Plasma Login with GDM. |
-| Entra ID sign-in | [`99-install-himmelblau.sh`](build_files/tasks/99-install-himmelblau.sh), [`himmelblau-brew-ownership`](system_files/usr/libexec/himmelblau/logon.d/himmelblau-brew-ownership) | Installs and configures Himmelblau; on first login, assigns `/home/linuxbrew` to the authenticated user's runtime UID/GID. |
+| Entra ID sign-in | [`99-install-himmelblau.sh`](build_files/tasks/99-install-himmelblau.sh), [`himmelblau-brew-ownership`](system_files/usr/libexec/himmelblau/logon.d/himmelblau-brew-ownership) | Builds Himmelblau from its release source ([`build_files/himmelblau/`](build_files/himmelblau)), installs and configures it; on first login, assigns `/home/linuxbrew` to the authenticated user's runtime UID/GID. |
 | Extra `just` commands | [`60-custom.just`](system_files/usr/share/ublue-os/just/60-custom.just) | Imports optional recipes for `aws-smp`, `onedrive`, `openshift-client`, and `ssh-key-agent`. |
 
 ## Local Development
@@ -113,7 +114,7 @@ See [Building and testing an installer ISO locally](docs/local-installer-testing
 |---|---|
 | [`Containerfile`](Containerfile) | Image build definition; base image injected via `BASE_IMAGE` build-arg |
 | [`Justfile`](Justfile) | Build/tag/rechunk/VM commands used locally and in CI |
-| [`build_files/`](build_files) | Build entrypoint script and ordered task scripts |
+| [`build_files/`](build_files) | Build entrypoint script, ordered task scripts and the Himmelblau source build |
 | [`system_files/`](system_files) | Files copied verbatim into the image (etc, usr, just commands) |
 | [`disk_config/`](disk_config) | bootc-image-builder configs for VM/ISO output |
 | [`.github/workflows/build.yml`](.github/workflows/build.yml) | Builds, tags, signs, and publishes per stream |
@@ -121,7 +122,7 @@ See [Building and testing an installer ISO locally](docs/local-installer-testing
 | [`.github/workflows/promote-stable.yml`](.github/workflows/promote-stable.yml) | Weekly promotion of a tested `latest` image to `stable` |
 | [`.github/workflows/build-disk.yml`](.github/workflows/build-disk.yml) | Builds installable disk images |
 | [`.github/workflows/cleanup.yml`](.github/workflows/cleanup.yml) | Prunes old GHCR versions per stream retention policy |
-| [`.github/renovate.json5`](.github/renovate.json5) | Automerges base-image digest bumps across streams |
+| [`.github/renovate.json5`](.github/renovate.json5) | Automerges base-image digest bumps across streams; tracks Himmelblau release tags |
 | [`cosign.pub`](cosign.pub) | Public key to verify image signatures |
 | [`docs/image-signing.md`](docs/image-signing.md) | How bootc/rpm-ostree signature verification works, DINO's setup, and key-compromise incident response |
 
