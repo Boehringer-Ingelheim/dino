@@ -71,9 +71,10 @@ Run the workflow by hand for:
 | Image signature trust | [`00-configure-image-signing.sh`](build_files/tasks/00-configure-image-signing.sh), [`container public keys`](system_files/usr/lib/pki/containers) | Adds DINO's signing keys to the container policy so signed DINO images can be verified. |
 | Browsers and cloud storage | [`01-install-edge-onedrive.sh`](build_files/tasks/01-install-edge-onedrive.sh), [`02-install-paloalto-browser.sh`](build_files/tasks/02-install-paloalto-browser.sh), [`Prisma Browser RPM repo`](system_files/etc/yum.repos.d/prisma-access-browser.repo) | Installs Microsoft Edge as the default browser, Palo Alto Prisma Access Browser as an alternative, and OneDrive. |
 | Developer tools | [`03-install-developer-tools.sh`](build_files/tasks/03-install-developer-tools.sh) | Installs AWS CLI v2, the AWS Session Manager Plugin, and OpenShift's `oc` client; installs `kubectl` if it isn't already available. |
+| Teamspace VPN (`sshuttle`) | [`04-install-sshuttle.sh`](build_files/tasks/04-install-sshuttle.sh) | Installs `sshuttle` and configures least-privilege `/etc/sudoers.d/sshuttle` rules for `ujust teamspace-sshuttle` and split-DNS (`ts-dns0`). |
 | Display manager | [`98-switch-plasmalogin-for-gdm.sh`](build_files/tasks/98-switch-plasmalogin-for-gdm.sh) | Replaces Plasma Login with GDM. |
 | Entra ID sign-in | [`99-install-himmelblau.sh`](build_files/tasks/99-install-himmelblau.sh), [`himmelblau-brew-ownership`](system_files/usr/libexec/himmelblau/logon.d/himmelblau-brew-ownership) | Installs and configures Himmelblau; on first login, assigns `/home/linuxbrew` to the authenticated user's runtime UID/GID. |
-| Extra `just` commands | [`60-custom.just`](system_files/usr/share/ublue-os/just/60-custom.just) | Imports optional recipes for `aws-smp`, `onedrive`, `openshift-client`, and `ssh-key-agent`. |
+| Extra `just` commands | [`60-custom.just`](system_files/usr/share/ublue-os/just/60-custom.just) | Imports optional recipes for `onedrive`, `ssh-key-agent`, and `teamspace` (`teamspace-manage`, `teamspace-connect`, `teamspace-tunnel`, `teamspace-sshuttle`). |
 
 ## Local Development
 
