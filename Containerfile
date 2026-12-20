@@ -1,7 +1,7 @@
 # Base image tag/digest is injected by CI based on the branch (main/latest/stable/feat/*).
 # The default below is used for local builds when BASE_IMAGE is not overridden.
 # This ARG must be declared before the first FROM to be usable in the FROM below.
-ARG BASE_IMAGE=ghcr.io/ublue-os/aurora-dx:stable@sha256:5e48092ad2d92229fc8bc12daa21964ff5b4b41846b90fa53deead89634839e6
+ARG BASE_IMAGE=ghcr.io/ublue-os/aurora-dx:stable@sha256:0ec7e420cabe355230bb81748526d72700fd778ba1c1f9c0add48330369c7eae
 
 # Himmelblau RPMs, built from source at a pinned release tag with upstream's
 # own Fedora packaging recipe (see build_files/himmelblau/build-rpms.sh).
