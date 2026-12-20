@@ -5,11 +5,15 @@ set -ouex pipefail
 # Install the Himmelblau packages from the local repository built from source
 # in the Containerfile's himmelblau stage. Its priority makes it win over any
 # other repository shipping the same package names.
+# himmelblau-selinux requires selinux-policy-devel, which must match the base
+# image's policy build: a newer one would upgrade selinux-policy (see build.sh).
+policy_evr=$(rpm -q --qf '%{VERSION}-%{RELEASE}' selinux-policy)
 dnf install -y \
     --repofrompath=himmelblau-src,/ctx/himmelblau-rpms \
     --setopt=himmelblau-src.gpgcheck=0 \
     --setopt=himmelblau-src.priority=1 \
     --setopt=himmelblau-src.metadata_expire=0 \
+    "selinux-policy-devel-${policy_evr}" \
     himmelblau pam-himmelblau nss-himmelblau himmelblau-sso himmelblau-selinux
 
 # The dispatcher and its logon actions are invoked by himmelblaud-tasks as root,
