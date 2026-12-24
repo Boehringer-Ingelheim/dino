@@ -16,7 +16,7 @@ ARG CARGO_GENERATE_RPM_VERSION=0.21.1
 # Upstream's recipe uses the latest stable Rust; its declared rust-version
 # lags behind what its locked dependencies need, so a pin is kept here.
 # renovate: datasource=github-releases depName=rust-lang/rust
-ARG RUST_VERSION=1.100.1
+ARG RUST_VERSION=1.101.0
 RUN --mount=type=bind,source=build_files/himmelblau,target=/ctx \
     --mount=type=cache,dst=/var/cache \
     /ctx/build-rpms.sh
